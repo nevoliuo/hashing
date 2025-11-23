@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Хэширование</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none !important;
+        }
+        
+        body {
+            font-family: 'Share Tech Mono', monospace;
+            background: #0f0f1a;
+            color: #a78bfa;
+            position: relative;
+            width: 100vw;
+            min-height: 100vh;
+        }
+        
+        body.no-scroll {
+            overflow: hidden;
+            height: 100vh;
+        }
+        
+        body:not(.no-scroll) {
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+        
+        .bg-matrix {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.05;
+            z-index: 0;
+            background: 
+                linear-gradient(0deg, transparent 24%, rgba(167, 139, 250, .05) 25%, rgba(167, 139, 250, .05) 26%, transparent 27%, transparent 74%, rgba(167, 139, 250, .05) 75%, rgba(167, 139, 250, .05) 76%, transparent 77%, transparent),
+                linear-gradient(90deg, transparent 24%, rgba(167, 139, 250, .05) 25%, rgba(167, 139, 250, .05) 26%, transparent 27%, transparent 74%, rgba(167, 139, 250, .05) 75%, rgba(167, 139, 250, .05) 76%, transparent 77%, transparent);
+            background-size: 50px 50px;
+            animation: matrix-move 20s linear infinite;
+        }
+        
+        @keyframes matrix-move {
+            0% { background-position: 0 0; }
+            100% { background-position: 50px 50px; }
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        header {
+            padding: 30px 0;
+            border-bottom: 1px solid rgba(139, 92, 246, 0.3);
+            backdrop-filter: blur(10px);
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            background: rgba(15, 15, 26, 0.8);
+        }
+        
+        #home header {
+            position: sticky;
+        }
+        
+        main {
+            padding-top: 0;
+        }
+        
+        .section:not(#home) {
+            padding-top: 100px;
+        }
+        
+        .hero {
+            padding: 120px 0;
+            text-align: center;
+        }
+        
+        .glitch {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 72px;
+            font-weight: 900;
+            text-transform: uppercase;
+            position: relative;
+            display: inline-block;
+            margin-bottom: 30px;
+        }
+        
+        .glitch::before,
+        .glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .glitch::before {
+            left: 2px;
+            text-shadow: -2px 0 #ec4899;
+            animation: glitch-1 2s infinite;
+            clip: rect(44px, 450px, 56px, 0);
+        }
+        
+        .glitch::after {
+            left: -2px;
+            text-shadow: -2px 0 #60a5fa;
+            animation: glitch-2 2s infinite;
+            clip: rect(44px, 450px, 56px, 0);
+        }
+        
+        @keyframes glitch-1 {
+            0%, 100% { clip: rect(42px, 9999px, 44px, 0); }
+            25% { clip: rect(12px, 9999px, 59px, 0); }
+            50% { clip: rect(62px, 9999px, 19px, 0); }
+            75% { clip: rect(28px, 9999px, 91px, 0); }
+        }
+        
+        @keyframes glitch-2 {
+            0%, 100% { clip: rect(65px, 9999px, 119px, 0); }
+            25% { clip: rect(52px, 9999px, 74px, 0); }
+            50% { clip: rect(79px, 9999px, 85px, 0); }
+            75% { clip: rect(15px, 9999px, 102px, 0); }
+        }
+        
+        .subtitle {
+            font-size: 18px;
+            color: #60a5fa;
+            letter-spacing: 4px;
+            margin-bottom: 50px;
+            opacity: 0.8;
+        }
+        
+        .section {
+            padding: 80px 0;
+            display: none;
+        }
+        
+        .section.active {
+            display: block;
+        }
+        
+        #home {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            overflow: hidden;
+        }
+        
+        #home.active {
+            display: flex;
+        }
+        
+        #home .hero {
+            padding: 0;
+            width: 100%;
+        }
+        
+        #home .glitch {
+            font-size: clamp(36px, 8vw, 72px);
+        }
+        
+        #home .subtitle {
+            font-size: clamp(12px, 2vw, 18px);
+        }
+        
+        .cta-button {
+            display: inline-block;
+            padding: 18px 45px;
+            background: transparent;
+            border: 2px solid #8b5cf6;
+            color: #8b5cf6;
+            text-decoration: none;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .cta-button.hidden {
+            display: none;
+        }
+        
+        .cta-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: #8b5cf6;
+            transition: all 0.4s;
+            z-index: -1;
+        }
+        
+        .cta-button:hover {
+            color: #0f0f1a;
+            box-shadow: 0 0 20px #8b5cf6;
+        }
+        
+        .cta-button:hover::before {
+            left: 0;
+        }
+
+        .question {
+            position: absolute;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 30px;
+            text-shadow: 0 0 10px #000000, 0 0 20px #000000;
+            letter-spacing: 1px;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            padding: 20px 30px;
+            text-align: center;
+            opacity: 0;
+            transition: all 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            width: 500px;
+        }
+
+        .question.show {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
+            color: #60a5fa;
+        }
+
+        .question.in-circle {
+            padding: 15px 20px;
+            font-size: 15px;
+            width: 300px;
+        }
+
+        .central-text {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            opacity: 0;
+            transition: all 0.8s ease;
+            letter-spacing: 5px;
+            z-index: 10;
+        }
+            
+        .central-text.show {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 50px;
+            font-weight: 900;
+            color: #8b5cf6;
+            background-color: rgba(139, 92, 246, 0.05);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 10px;
+            text-shadow: 0 0 10px #000000, 0 0 20px #000000;
+            padding: 0 60px;
+            letter-spacing: 2px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .central-text.show:hover {
+            background: rgba(139, 92, 246, 0.1);
+            box-shadow: 0 5px 30px rgba(139, 92, 246, 0.2);
+        }
+
+        .circle-container {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 0;
+            height: 0;
+            transform-origin: center center;
+        }
+
+        .circle-container.rotating {
+            animation: rotateCircle 10s linear infinite;
+        }
+
+        @keyframes rotateCircle {
+            from {
+                transform: translate(-50%, -50%) rotate(0deg);
+            }
+            to {
+                transform: translate(-50%, -50%) rotate(360deg);
+            }
+        }
+
+        .circle-container.rotating .question.in-circle {
+            animation: counterRotate 10s linear infinite;
+        }
+
+        @keyframes counterRotate {
+            from {
+                transform: translate(-50%, -50%) rotate(0deg);
+            }
+            to {
+                transform: translate(-50%, -50%) rotate(-360deg);
+            }
+        }
+
+        #learn {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        #learn .content-box {
+            position: relative;
+            width: 100%;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hash-demo, .content-block {
+            width: 100%;
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 60px 40px;
+            opacity: 0;
+            transform: translateY(50px);
+            transition: all 0.8s ease;
+            background: rgba(15, 15, 26, 0.9);
+            border-radius: 20px;
+            border: 2px solid rgba(139, 92, 246, 0.3);
+        }
+
+        .hash-demo.show, .content-block.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .hash-demo h3, .content-block h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 32px;
+            color: #8b5cf6;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .hash-demo p, .content-block p {
+            color: #a78bfa;
+            font-size: 16px;
+            line-height: 1.8;
+            margin-bottom: 15px;
+        }
+
+        .demo {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 30px 0;
+            padding: 20px;
+            background: rgba(139, 92, 246, 0.05);
+            border-radius: 10px;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .demo input {
+            padding: 12px;
+            border: 2px solid rgba(139, 92, 246, 0.3);
+            border-radius: 5px;
+            font-size: 16px;
+            background: rgba(15, 15, 26, 0.8);
+            color: #a78bfa;
+            font-family: 'Share Tech Mono', monospace;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .demo input:focus {
+            outline: none;
+            border-color: #8b5cf6;
+        }
+
+        .arrow {
+            font-size: 24px;
+            color: #8b5cf6;
+        }
+
+        .box {
+            padding: 12px 20px;
+            background: rgba(139, 92, 246, 0.1);
+            border: 2px solid #8b5cf6;
+            border-radius: 5px;
+            text-align: center;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .result {
+            font-weight: bold;
+            color: #60a5fa;
+            font-size: 20px;
+            letter-spacing: 4px;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .info {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(96, 165, 250, 0.1);
+            border-left: 4px solid #60a5fa;
+            border-radius: 4px;
+        }
+
+        .all-hashes {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(139, 92, 246, 0.05);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 10px;
+        }
+
+        .all-hashes h4 {
+            margin-bottom: 15px;
+            color: #8b5cf6;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .hash-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .hash-item {
+            padding: 10px;
+            background: rgba(139, 92, 246, 0.1);
+            border-radius: 5px;
+            text-align: center;
+            font-family: 'Share Tech Mono', monospace;
+            font-weight: bold;
+            color: #a78bfa;
+            font-size: 18px;
+            letter-spacing: 2px;
+        }
+
+        .hash-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        #block3 .hash-table {
+            width: 100%;
+            table-layout: fixed;
+        }
+
+        #block3 .hash-table td {
+    text-align: center;
+}
+
+
+        .hash-table th {
+            background: rgba(139, 92, 246, 0.3);
+            color: #8b5cf6;
+            padding: 15px;
+            text-align: left;
+            font-family: 'Orbitron', sans-serif;
+            border: 1px solid rgba(139, 92, 246, 0.5);
+        }
+
+        .hash-table td {
+            padding: 12px 15px;
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            color: #a78bfa;
+        }
+
+        .hash-table tr:nth-child(even) {
+            background: rgba(139, 92, 246, 0.05);
+        }
+
+        .hash-table tr:hover {
+            background: rgba(139, 92, 246, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-matrix"></div>
+    
+    <header>
+        <div class="container">
+            <nav></nav>
+        </div>
+    </header>
+    
+    <main>
+        <!-- Home Section -->
+        <section id="home" class="section active">
+            <div class="hero">
+                <div class="container">
+                    <h1 class="glitch" data-text="HASHING">HASHING</h1>
+                    <p class="subtitle">// опять чет про криптографию? //</p>
+                    <button class="cta-button" id="startButton" onclick="startLearning()">НАЧАТЬ</button>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Learn Section -->
+        <section id="learn" class="section">
+            <div class="container">
+                <div class="content-box" id="contentBox">
+                    <div class="circle-container" id="circleContainer">
+                        <p class="question q1">Как безопасно хранить пароли, не имея паролей?</p>
+                        <p class="question q2">Как проверить подлинность подписи, не зная исходных данных целиком?</p>
+                        <p class="question q3">Как быстро сравнить два объекта, не сравнивая каждый байт?</p>
+                        <p class="question q4">Как склеить блоки данных в единую цепь так, чтобы никто не смог тайно переписать прошлые блоки?</p>
+                        <p class="question q5">Как проверить целостность файла, не храня сам файл?</p>
+                    </div>
+                    <h3 class="central-text" id="centralText">ХЭШИРОВАНИЕ</h3>
+                </div>
+            </div>
+            
+            <div class="container">
+                <div class="hash-demo" id="hashDemo">
+                    <h3>Что же это такое?</h3>
+                    <p>Хэширование - это преобразование данных любой длины в данные заданной длины</p>
+                    <p>Исполняет хэширование хэш-функция - алгоритм</p>
+                    
+                    <div class="demo">
+                        <input type="text" title="Входные данные" id="input" placeholder="Введите текст..." value="meow">
+                        <div class="arrow">⟶</div>
+                        <div class="box">хэш-функция</div>
+                        <div class="arrow">⟶</div>
+                        <div class="box result" title="Хэш" id="output">101</div>
+                    </div>
+
+                    <div class="info">
+                        Хэш-функция на 3 битах преобразует любой текст в комбинацию из трёх бит (0 или 1). Каждая позиция может быть 0 или 1, поэтому возможно 2³ = 8 различных комбинаций. 
+                        Размер выходного хэша у реальных функций гораздо больше, 32 (2³² = 4,294,967,296) бита, 64 (2⁶⁴), 128 (2¹²⁸), 256 (2²⁵⁶), 512 (2⁵¹²).
+                    </div>
+
+                    <div class="all-hashes">
+                        <h4>Все возможные хэши (8 комбинаций):</h4>
+                        <div class="hash-grid">
+                            <div class="hash-item">000</div>
+                            <div class="hash-item">001</div>
+                            <div class="hash-item">010</div>
+                            <div class="hash-item">011</div>
+                            <div class="hash-item">100</div>
+                            <div class="hash-item">101</div>
+                            <div class="hash-item">110</div>
+                            <div class="hash-item">111</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="container">
+<div class="container">
+    <div class="content-block show" id="block1">
+        <h3>Базовые требования хэш-функции:</h3>
+        <p>1. Хэш — всегда фиксированного размера</p>
+        <p>2. Одинаковые данные выдают одинаковый хэш</p>
+        <p id="rule3">3. Разные данные выдают разный хэш</p>
+        <p>4. Необратимое преобразование</p>
+
+        <p id="textForRule3">Но входных данных бесконечно много, а возможных хэшей — конечное число.</p>
+        <p>Значит, <strong>коллизии неизбежны</strong>. Вот пример на нашей простой 3-битной функции:</p>
+
+        <!-- Точно такой же стиль, как в первом демо, но без input -->
+        <div class="demo" style="margin: 50px 0; padding: 30px; background: rgba(239, 68, 68, 0.12); border: 2px solid rgba(239, 68, 68, 0.5); border-radius: 12px;">
+            <!-- Первая строка — meow -->
+            <div style="display: flex; align-items: center; justify-content: center; gap: 20px; flex-wrap: wrap; margin-bottom: 30px;">
+                <div class="box" style="padding: 14px 24px; font-size: 20px; min-width: 120px; font-family: 'Share Tech Mono', monospace; font-weight: bold;">meow</div>
+                <div class="arrow">⟶</div>
+                <div class="box" style="padding: 14px 24px; font-size: 20px; min-width: 120px; font-family: 'Share Tech Mono', monospace; font-weight: bold;">хэш-функция</div>
+                <div class="arrow">⟶</div>
+                <div class="box result">010</div>
+            </div>
+
+            <div style="text-align: center; margin: 10px 0; font-size: 36px; color: #ef4444; font-weight: bold; text-shadow: 0 0 15px #ef4444;">
+                ↓ КОЛЛИЗИЯ ↓
+            </div>
+
+            <!-- Вторая строка — ga -->
+            <div style="display: flex; align-items: center; justify-content: center; gap: 20px; flex-wrap: wrap; margin-top: 30px;">
+                <div class="box" style="padding: 14px 24px; font-size: 20px; min-width: 120px; font-family: 'Share Tech Mono', monospace; font-weight: bold;">ga</div>
+                <div class="arrow">⟶</div>
+                <div class="box" style="padding: 14px 24px; font-size: 20px; min-width: 120px; font-family: 'Share Tech Mono', monospace; font-weight: bold;">хэш-функция</div>
+                <div class="arrow">⟶</div>
+                <div class="box result">010</div>
+            </div>
+        </div>
+
+        <p>Одинаковый хэш у разных входных данных — это и есть <strong>коллизия</strong>.</p>
+        <p>Если злоумышленник может быстро находить такие пары под любой нужный ему хэш — функция считается сломанной.</p>
+        <p>Поэтому в реальных криптографических хэш-функциях (SHA-256, SHA-3) размер выхода настолько огромен (2²⁵⁶ и больше), что найти коллизию за миллиарды лет — невозможно.</p>
+    </div>
+</div>
+            </div>
+            
+            <div class="container">
+                <div class="content-block" id="block2">
+                    <h3>И все же а зачем это?</h3>
+                    <p>Представьте, вы авторизовались куда-то только через логин и пароль. Через время сервера взломали и слили, но пароли компания не хранила - только хэши. 
+                        У злоумышлиника не будет возможности узнать, какие данные нужно ввести, чтобы система получила именно этот хэш.</p>
+
+                    <p>Хэш-функция устойчива к коллизиям, когда вероятность ее вычислить настолько, что для этого потребуются миллионы лет.</p>
+                    <p>Например, 2²⁵⁶ это (2³²)(2³²)(2³²)(2³²)(2³²)(2³²)(2³²)(2³²), 2³² ≈ 4 миллиарда.</p>
+                    <p>Чтобы начать перебирать это огромное число, нам нужно несколько мощных GPU (выполняет < 1 миллиарда хэшей/сек) в 1 компьютер, чтобы он мог сразу выдавать 4 миллиарда</p>
+                    <p>Теперь нам нужно 4 миллиарда таких же компьютеров (даже у гугла ориентировочно не более 10 миллионов серверов и то далеко не все такие мощные)</p>
+                    <p>У половины населения земли должны быть такие сервера по 4 миллиарда мощных компьютеров</p>
+                    <p>Далее нам нужно 4 миллиарда копий нашей планеты</p>
+                    <p>А теперь 4 миллиарда галактик (это уже 2¹⁶⁰ вычислений/сек)</p>
+                    <p>4 миллиарда секунд это ≈ 126.8 лет</p>
+                    <p>4 миллиарда х 126.8 лет ≈ 507 миллиардов лет (что в 37 раз больше возраста вселенной)</p>
+                    <p>И все равно при всех этих условиях шанс угадать число равнялся 1 на 4 миллиарда</p>
+                </div>
+            </div>
+
+            <div class="container">
+                <div class="content-block" id="block3">
+                    <h3>Какие функции хэширования есть?</h3>
+                    <p>Их условно можно поделить на семейства md, crc, sha</p>
+                    <table class="hash-table">
+                        <thead>
+                            <tr>
+                                <th title="криптостойкость, 128 бит">MD</th>
+                                <th>CRC</th>
+                                <th title="криптостойкость">SHA</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>MD-2</td>
+                                <td>CRC-1</td>
+                                <td title="128 бит">SHA-1</td>
+                            </tr>
+                            <tr>
+                                <td>MD-4</td>
+                                <td>CRC-4</td>
+                                <td title="224-512 бит">SHA-2</td>
+                            </tr>
+                            <tr>
+                                <td>MD-5</td>
+                                <td>CRC-5</td>
+                                <td title="Keccak, 224-512 бит">SHA-3</td>
+                            </tr>
+                            <tr>
+                                <td></td>
+                                <td>CRC-6</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td></td>
+                                <td>CRC-7</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td></td>
+                                <td>CRC-8</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td></td>
+                                <td>CRC-10</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td></td>
+                                <td>CRC-11</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td></td>
+                                <td>CRC-12</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td></td>
+                                <td>CRC-15</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td></td>
+                                <td>CRC-16</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td></td>
+                                <td>CRC-24</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td></td>
+                                <td>CRC-30</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td></td>
+                                <td>CRC-32</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td></td>
+                                <td>CRC-64</td>
+                                <td></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="container">
+                <div class="content-block" id="block4">
+                    <h3>Криптографичность</h3>
+                    <p>Представленные функции отличаются по криптографичности.</p>
+                    <p>Криптографичность — это свойство чего-то быть пригодным для криптографии, то есть быть защищённым, стойким к взлому, трудным для подделки, надёжным для передачи или хранения данных.</p>
+                    <table class="hash-table">
+                        <thead>
+                            <tr>
+                                <th></th>
+                                <th>Криптостойки?</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>CRC(1-64)</td>
+                                <td>НЕТ</td>
+                            </tr>
+                            <tr>
+                                <td>MD(2-5)</td>
+                                <td>ДА (устарели)</td>
+                            </tr>
+                            <tr>
+                                <td>SHA-1</td>
+                                <td>ДА (устарела)</td>
+                            </tr>
+                            <tr>
+                                <td>SHA(2-3)</td>
+                                <td>ДА</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p>CRC используется для проверки целостности данных при передаче или хранении. (Сетевые протоколы, архиваторы, файловые системы)</p>
+                    <p>SHA предназначены для хранения паролей, электронных подписей, генерации токенов и ключей, цифровой проверки целостности и подлинности данных</p>
+                </div>
+            </div>
+
+            <div class="container">
+                <div class="content-block" id="block5">
+                    <pre><code>
+                        // CRC-32
+function makeCRCTable() {
+    let c;
+    let table = [];
+    for (let n = 0; n < 256; n++) {
+        c = n;
+        for (let k = 0; k < 8; k++) {
+            c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        table[n] = c >>> 0; // >>> 0 превращает в беззнаковое 32-битное число
+    }
+    return table;
+}
+
+const crcTable = makeCRCTable();
+
+// Вычисление CRC-32
+function crc32(str) {
+    let crc = 0 ^ (-1); // стартовое значение
+    for (let i = 0; i < str.length; i++) {
+        const byte = str.charCodeAt(i);
+        crc = (crc >>> 8) ^ crcTable[(crc ^ byte) & 0xFF];
+    }
+    return (crc ^ (-1)) >>> 0; // финальная инверсия
+}
+
+// Пример использования
+const text = "Hello, CRC!";
+const checksum = crc32(text);
+console.log("CRC-32:", checksum.toString(16)); // 3610a686
+
+                    </code></pre>
+                </div>
+            </div>
+
+        </section>
+    </main>
+    
+    <script>
+        if ('scrollRestoration' in history) {
+            history.scrollRestoration = 'manual';
+        }
+        
+        function startLearning() {
+            document.getElementById('startButton').classList.add('hidden');
+            showSection('learn');
+            document.getElementById('learn').scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.remove('active');
+            });
+            
+            const targetSection = document.getElementById(sectionId);
+            targetSection.classList.add('active');
+
+            if (sectionId === 'home') {
+                document.body.classList.add('no-scroll');
+                document.getElementById('startButton').classList.remove('hidden');
+            } else {
+                document.body.classList.remove('no-scroll');
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            document.body.classList.add('no-scroll');
+        });
+
+        const body = document.body;
+        const circleContainer = document.getElementById('circleContainer');
+        const questions = document.querySelectorAll('.question');
+        const centralText = document.getElementById('centralText');
+        const hashDemo = document.getElementById('hashDemo');
+        let currentStep = 0;
+        const totalQuestions = questions.length;
+        let animationComplete = false;
+
+        const radius = 300;
+        const centerX = 0;
+        const centerY = 0;
+
+        function getCirclePosition(index, total) {
+            const angle = (index / total) * 2 * Math.PI - Math.PI / 2;
+            return {
+                x: centerX + radius * Math.cos(angle),
+                y: centerY + radius * Math.sin(angle)
+            };
+        }
+
+        body.addEventListener('click', (e) => {
+            if (animationComplete) return;
+            
+            if (currentStep < totalQuestions) {
+                const currentQuestion = questions[currentStep];
+                currentQuestion.classList.add('show');
+                
+                if (currentStep > 0) {
+                    const prevQuestion = questions[currentStep - 1];
+                    const pos = getCirclePosition(currentStep - 1, totalQuestions);
+                    
+                    prevQuestion.classList.add('in-circle');
+                    prevQuestion.style.left = pos.x + 'px';
+                    prevQuestion.style.top = pos.y + 'px';
+                    prevQuestion.style.transform = 'translate(-50%, -50%) scale(1)';
+                }
+                
+                currentStep++;
+                
+            } else if (currentStep === totalQuestions) {
+                const lastQuestion = questions[totalQuestions - 1];
+                const pos = getCirclePosition(totalQuestions - 1, totalQuestions);
+                
+                lastQuestion.classList.add('in-circle');
+                lastQuestion.style.left = pos.x + 'px';
+                lastQuestion.style.top = pos.y + 'px';
+                lastQuestion.style.transform = 'translate(-50%, -50%) scale(1)';
+                
+                setTimeout(() => {
+                    centralText.classList.add('show');
+                }, 400);
+                
+                setTimeout(() => {
+                    circleContainer.classList.add('rotating');
+                }, 800);
+                
+                currentStep++;
+            }
+        });
+
+        // Клик по центральному тексту "ХЭШИРОВАНИЕ"
+        centralText.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (centralText.classList.contains('show')) {
+                animationComplete = true;
+                
+                // Показываем демо
+                hashDemo.classList.add('show');
+                updateHash();
+                
+                // Плавно прокручиваем к демо
+                setTimeout(() => {
+                    hashDemo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 100);
+            }
+        });
+
+        // Хэш-функция
+        function simpleHash(str) {
+            if (!str) return '000';
+            
+            let result = '';
+            let sum = 0;
+            
+            for (let i = 0; i < str.length; i++) {
+                sum += str.charCodeAt(i);
+            }
+            
+            for (let i = 0; i < 3; i++) {
+                const bit = (sum + i * 13) % 2;
+                result += bit;
+                sum = Math.floor(sum / 2) + sum;
+            }
+            
+            return result;
+        }
+
+        const input = document.getElementById('input');
+        const output = document.getElementById('output');
+
+        function updateHash() {
+            const hash = simpleHash(input.value);
+            output.textContent = hash;
+        }
+
+        input.addEventListener('input', updateHash);
+
+        input.addEventListener('input', updateHash);
+
+        // Intersection Observer для анимации появления блоков при скролле
+        const observerOptions = {
+            threshold: 0.2,
+            rootMargin: '0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('show');
+                }
+            });
+        }, observerOptions);
+
+        // Наблюдаем за всеми контент-блоками
+        document.querySelectorAll('.content-block').forEach(block => {
+            observer.observe(block);
+        });
+    </script>
+</body>
+</html>
